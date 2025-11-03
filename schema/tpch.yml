@@ -1,0 +1,324 @@
+# schema/tpch.yml
+cubes:
+  - name: customer
+    sql_table: public.customer
+    measures:
+      - name: count
+        type: count
+      - name: total_balance
+        sql: c_acctbal
+        type: sum
+    dimensions:
+      - name: id
+        sql: c_custkey
+        type: number
+        primary_key: true
+      - name: name
+        sql: c_name
+        type: string
+      - name: address
+        sql: c_address
+        type: string
+      - name: nation_id
+        sql: c_nationkey
+        type: number
+      - name: phone
+        sql: c_phone
+        type: string
+      - name: acctbal
+        sql: c_acctbal
+        type: number
+      - name: mktsegment
+        sql: c_mktsegment
+        type: string
+      - name: comment
+        sql: c_comment
+        type: string
+
+    joins:
+      - join: orders
+        relationship: oneToMany
+        sql: "${CUBE}.c_custkey = ${orders}.o_custkey"
+      - join: nation
+        relationship: manyToOne
+        sql: "${CUBE}.c_nationkey = ${nation}.n_nationkey"
+
+  - name: orders
+    sql_table: public.orders
+    measures:
+      - name: count
+        type: count
+      - name: total_price_sum
+        sql: o_totalprice
+        type: sum
+      - name: avg_order_value
+        sql: o_totalprice
+        type: avg
+    dimensions:
+      - name: id
+        sql: o_orderkey
+        type: number
+        primary_key: true
+      - name: cust_id
+        sql: o_custkey
+        type: number
+      - name: order_status
+        sql: o_orderstatus
+        type: string
+      - name: order_date
+        sql: o_orderdate
+        type: time
+      - name: order_priority
+        sql: o_orderpriority
+        type: string
+      - name: clerk
+        sql: o_clerk
+        type: string
+      - name: ship_priority
+        sql: o_shippriority
+        type: number
+      - name: comment
+        sql: o_comment
+        type: string
+
+    joins:
+      - join: customer
+        relationship: manyToOne
+        sql: "${CUBE}.o_custkey = ${customer}.c_custkey"
+      - join: lineitem
+        relationship: oneToMany
+        sql: "${CUBE}.o_orderkey = ${lineitem}.l_orderkey"
+
+  - name: lineitem
+    sql_table: public.lineitem
+    measures:
+      - name: count
+        type: count
+      - name: quantity_sum
+        sql: l_quantity
+        type: sum
+      - name: extended_price_sum
+        sql: l_extendedprice
+        type: sum
+      - name: discount_sum
+        sql: l_discount
+        type: sum
+      - name: tax_sum
+        sql: l_tax
+        type: sum
+      - name: revenue
+        sql: "l_extendedprice * (1 - l_discount)"
+        type: sum
+      - name: gross_revenue
+        sql: "l_extendedprice * (1 - l_discount) * (1 + l_tax)"
+        type: sum
+    dimensions:
+      - name: id
+        sql: l_linenumber
+        type: number
+        primary_key: true
+      - name: order_id
+        sql: l_orderkey
+        type: number
+      - name: part_id
+        sql: l_partkey
+        type: number
+      - name: supplier_id
+        sql: l_suppkey
+        type: number
+      - name: return_flag
+        sql: l_returnflag
+        type: string
+      - name: line_status
+        sql: l_linestatus
+        type: string
+      - name: ship_date
+        sql: l_shipdate
+        type: time
+      - name: commit_date
+        sql: l_commitdate
+        type: time
+      - name: receipt_date
+        sql: l_receiptdate
+        type: time
+      - name: ship_instruct
+        sql: l_shipinstruct
+        type: string
+      - name: ship_mode
+        sql: l_shipmode
+        type: string
+      - name: comment
+        sql: l_comment
+        type: string
+
+    joins:
+      - join: orders
+        relationship: manyToOne
+        sql: "${CUBE}.l_orderkey = ${orders}.o_orderkey"
+      - join: part
+        relationship: manyToOne
+        sql: "${CUBE}.l_partkey = ${part}.p_partkey"
+      - join: supplier
+        relationship: manyToOne
+        sql: "${CUBE}.l_suppkey = ${supplier}.s_suppkey"
+
+  - name: part
+    sql_table: public.part
+    measures:
+      - name: count
+        type: count
+      - name: avg_retail_price
+        sql: p_retailprice
+        type: avg
+    dimensions:
+      - name: id
+        sql: p_partkey
+        type: number
+        primary_key: true
+      - name: name
+        sql: p_name
+        type: string
+      - name: mfgr
+        sql: p_mfgr
+        type: string
+      - name: brand
+        sql: p_brand
+        type: string
+      - name: type
+        sql: p_type
+        type: string
+      - name: size
+        sql: p_size
+        type: number
+      - name: container
+        sql: p_container
+        type: string
+      - name: retail_price
+        sql: p_retailprice
+        type: number
+      - name: comment
+        sql: p_comment
+        type: string
+
+    joins:
+      - join: partsupp
+        relationship: oneToMany
+        sql: "${CUBE}.p_partkey = ${partsupp}.ps_partkey"
+      - join: lineitem
+        relationship: oneToMany
+        sql: "${CUBE}.p_partkey = ${lineitem}.l_partkey"
+
+  - name: partsupp
+    sql_table: public.partsupp
+    measures:
+      - name: count
+        type: count
+      - name: total_supply_cost
+        sql: ps_supplycost
+        type: sum
+      - name: avg_supply_cost
+        sql: ps_supplycost
+        type: avg
+    dimensions:
+      - name: part_id
+        sql: ps_partkey
+        type: number
+      - name: supp_id
+        sql: ps_suppkey
+        type: number
+      - name: avail_qty
+        sql: ps_availqty
+        type: number
+      - name: supply_cost
+        sql: ps_supplycost
+        type: number
+      - name: comment
+        sql: ps_comment
+        type: string
+
+    joins:
+      - join: part
+        relationship: manyToOne
+        sql: "${CUBE}.ps_partkey = ${part}.p_partkey"
+      - join: supplier
+        relationship: manyToOne
+        sql: "${CUBE}.ps_suppkey = ${supplier}.s_suppkey"
+
+  - name: supplier
+    sql_table: public.supplier
+    measures:
+      - name: count
+        type: count
+      - name: total_acctbal
+        sql: s_acctbal
+        type: sum
+    dimensions:
+      - name: id
+        sql: s_suppkey
+        type: number
+        primary_key: true
+      - name: name
+        sql: s_name
+        type: string
+      - name: address
+        sql: s_address
+        type: string
+      - name: nation_id
+        sql: s_nationkey
+        type: number
+      - name: phone
+        sql: s_phone
+        type: string
+      - name: acctbal
+        sql: s_acctbal
+        type: number
+      - name: comment
+        sql: s_comment
+        type: string
+
+    joins:
+      - join: nation
+        relationship: manyToOne
+        sql: "${CUBE}.s_nationkey = ${nation}.n_nationkey"
+
+  - name: nation
+    sql_table: public.nation
+    measures:
+      - name: count
+        type: count
+    dimensions:
+      - name: id
+        sql: n_nationkey
+        type: number
+        primary_key: true
+      - name: name
+        sql: n_name
+        type: string
+      - name: region_id
+        sql: n_regionkey
+        type: number
+      - name: comment
+        sql: n_comment
+        type: string
+
+    joins:
+      - join: region
+        relationship: manyToOne
+        sql: "${CUBE}.n_regionkey = ${region}.r_regionkey"
+
+  - name: region
+    sql_table: public.region
+    measures:
+      - name: count
+        type: count
+    dimensions:
+      - name: id
+        sql: r_regionkey
+        type: number
+        primary_key: true
+      - name: name
+        sql: r_name
+        type: string
+      - name: comment
+        sql: r_comment
+        type: string
